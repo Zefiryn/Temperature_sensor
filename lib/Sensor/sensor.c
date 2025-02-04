@@ -10,6 +10,7 @@
 #include "pico/stdlib.h"
 #include "pico/binary_info.h"
 #include "hardware/spi.h"
+#include "hardware/adc.h"
 #include "Debug.h"
 #include "DEV_Config.h"
 
@@ -272,4 +273,5 @@ void read_sensor(struct sensor *sensor, struct reading *reading) {
     reading->temperature = compensate_temp(sensor, reading->temperature);
     reading->pressure = compensate_pressure(sensor, reading->pressure);
     reading->humidity = compensate_humidity(sensor, reading->humidity);
+    reading->voltage = adc_read() *  9875 / (1<<12) - 20;
 }

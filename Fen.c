@@ -87,7 +87,7 @@ int main() {
         return -1;
     }
 
-    // printf("Sensor initiated sensor\r\n");
+    printf("Sensor initiated sensor\r\n");
     const unsigned char* background = get_background();
     set_background(Frame, background);
 
@@ -96,7 +96,6 @@ int main() {
 
     while(true) {
         read_sensor(&sensor, &reading);
-        reading.voltage = adc_read() *  9875 / (1<<12) - 20;
         readCounter++;
         if (reading.voltage < BAT_MIN) {
             Paint_Clear(WHITE);

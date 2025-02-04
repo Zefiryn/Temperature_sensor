@@ -6,4 +6,4 @@ include_directories(../Config)
 
 # Generate the link library
 add_library(Sensor ${DIR_Sensor_SRCS})
-target_link_libraries(Sensor PUBLIC pico_stdlib hardware_spi pico_binary_info Config)
+target_link_libraries(Sensor PUBLIC pico_stdlib hardware_spi hardware_adc pico_binary_info Config)

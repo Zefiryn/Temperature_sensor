@@ -59,7 +59,7 @@ UBYTE* init_display()
             SMALL_FONT = &Font12;
             BATTERY_FONT = &Font8;
             START_LINE = 100;
-            MAX_PARTIAL_REFRESH = 500;
+            MAX_PARTIAL_REFRESH = 5;
             Imagesize = ((SCREEN_WIDTH % 8 == 0)? (SCREEN_WIDTH / 8 ): (SCREEN_WIDTH / 8 + 1)) * SCREEN_HEIGHT;
             EPD_2IN9_V2_Init();
             EPD_2IN9_V2_Clear();
@@ -186,6 +186,9 @@ char* prepare_info_text(int32_t amount, int type)
     char *unit = malloc(5);
 
     if (type == 1) {
+        if (converted < 0 && converted > -1) {//prevent displaying -0
+            converted = 0.;
+        }
         unit = "";
     }
     if (type == 2) {
@@ -246,6 +249,20 @@ void display_values(sFONT* Font, UBYTE *Frame, struct reading reading)
 
 void display_voltage(uint16_t voltageValue)
 {
+    #ifdef DEBUG
+        printf("voltageValue %d\n", voltageValue);
+    #endif
+
+
+    #ifdef BAT_RAW_VALUE
+        int voltage_len = snprintf(NULL, 0, "%.3fV", (float)voltageValue/1000.0);
+        char *voltage_text = malloc(voltage_len + 1);
+        snprintf(voltage_text, voltage_len + 1, "%.3fV", (float)voltageValue/1000.0);
+        Paint_ClearWindows(SCREEN_HEIGHT - (voltage_len * SMALL_FONT->Width), 0, SCREEN_HEIGHT, SMALL_FONT->Height, WHITE);
+        Paint_DrawString_EN(SCREEN_HEIGHT - (voltage_len * SMALL_FONT->Width), 0, voltage_text, SMALL_FONT, WHITE, BLACK);
+        return;
+    #endif
+
     float percentage = (float)(voltageValue - BAT_MIN)/(float)(BAT_MAX - BAT_MIN);
     if (percentage > 1.) {
         percentage = 1.;
@@ -256,7 +273,6 @@ void display_voltage(uint16_t voltageValue)
     int voltageLength = snprintf(NULL, 0, "%.0f%%", percentage * 100);
     char *voltageText = malloc(voltageLength + 1);
     snprintf(voltageText, voltageLength + 1, "%.0f%%", percentage * 100);
-
     int batteryStartY = 2;
     int batteryWidth = BATTERY_FONT->Width * 6;
     int batteryHeight = batteryStartY + SMALL_FONT->Height;
@@ -266,9 +282,9 @@ void display_voltage(uint16_t voltageValue)
     int usedPart = batteryWidth - (int)ceil((float)batteryWidth * percentage);
     Paint_ClearWindows(batteryStartX, batteryStartY, SCREEN_HEIGHT - 4, batteryHeight, WHITE); //battery section
     Paint_DrawRectangle(batteryStartX, batteryStartY, SCREEN_HEIGHT - 4, batteryHeight, BLACK, DOT_PIXEL_1X1, DRAW_FILL_FULL); //battery inside 
-    Paint_DrawRectangle(SCREEN_HEIGHT - 4, ((batteryHeight-6)/2), SCREEN_HEIGHT - 1, ((batteryHeight-6)/2) + 6, BLACK, DOT_PIXEL_1X1, usedPart > 3 ? DRAW_FILL_EMPTY : DRAW_FILL_FULL); //battery point
+    Paint_DrawRectangle(SCREEN_HEIGHT - 4, ((batteryHeight-6)/2), SCREEN_HEIGHT - 1, ((batteryHeight-6)/2) + 6, BLACK, DOT_PIXEL_1X1, usedPart > 0 ? DRAW_FILL_EMPTY : DRAW_FILL_FULL); //battery point
     int usedPartX = batteryStartX + 1 + batteryWidth - usedPart;
-    int fontStartY = batteryStartY + ((batteryHeight - batteryStartY)-(BATTERY_FONT->Height))/2;
+    int percentageStartY = batteryStartY + ((batteryHeight - batteryStartY)-(BATTERY_FONT->Height))/2;
     int percentageEndX = percentageStartX + voltageTextLength;
     uint16_t percentageForeground = percentageStartX > usedPartX ? WHITE : BLACK;
     uint16_t percentageBackground = percentageStartX > usedPartX ? BLACK : WHITE;
@@ -276,7 +292,7 @@ void display_voltage(uint16_t voltageValue)
         if (usedPart > 0) {
             Paint_DrawRectangle(usedPartX, batteryStartY+1, SCREEN_HEIGHT - 5, batteryHeight-1, WHITE, DOT_PIXEL_1X1, DRAW_FILL_FULL); //battery used part 
         }
-        Paint_DrawString_EN(percentageStartX, fontStartY, voltageText, BATTERY_FONT, percentageForeground, percentageBackground);
+        Paint_DrawString_EN(percentageStartX, percentageStartY, voltageText, BATTERY_FONT, percentageForeground, percentageBackground);
     } else {
         size_t i = 0;
         if (usedPart > 0) {
@@ -297,7 +313,7 @@ void display_voltage(uint16_t voltageValue)
         while (voltageText[i] != '\0') {
             percentageForeground = percentageStartX >= usedPartX ? BLACK : WHITE;
             percentageBackground = percentageStartX >= usedPartX ? WHITE : BLACK;
-            Paint_DrawChar(percentageStartX, fontStartY, voltageText[i], BATTERY_FONT, percentageForeground, percentageBackground);
+            Paint_DrawChar(percentageStartX, percentageStartY, voltageText[i], BATTERY_FONT, percentageForeground, percentageBackground);
             percentageStartX = percentageEndX;
             percentageEndX += BATTERY_FONT->Width;
             i++;
