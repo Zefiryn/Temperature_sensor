@@ -7,7 +7,7 @@
 #include "GUI_BMPfile.h"
 #include "Debug.h"
 #include "sensor.h"
-#include "screen.h"
+#include "Screen.h"
 #include "pico/sleep.h"
 
 static bool awake;
@@ -97,12 +97,14 @@ int main() {
     while(true) {
         read_sensor(&sensor, &reading);
         readCounter++;
+        #ifndef BAT_RAW_VALUE
         if (reading.voltage < BAT_MIN) {
             Paint_Clear(WHITE);
             display_center(LARGE_FONT, "Niski poziom baterii", Frame);
             sleep_screen();
             return -1;
         }
+        #endif
         if (has_readings_changed(&reading)) {
             readCounter = 0;
             if (sleeping) {
@@ -131,6 +133,7 @@ int main() {
             sleep_screen();
         }
         
+        #ifdef DEEP_SLEEP
         uart_default_tx_wait_blocking();
         sleep_run_from_xosc();
         awake = false;
@@ -142,5 +145,11 @@ int main() {
         }
         sleep_power_up();
         struct sensor sensor = init_sensor(spi0, 2, 3, 0, 1);
+        #endif
+
+        #ifndef DEEP_SLEEP
+        sleep_ms(1000 * waitTime);
+        #endif
+
     }
 }

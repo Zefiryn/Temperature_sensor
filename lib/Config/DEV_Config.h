@@ -65,13 +65,15 @@
 // #define DISPLAY D2IN9_V2
 #define DISPLAY D3IN7
 
-#define BAT_RAW_VALUE
+#define DEEP_SLEEP
+
+// #define BAT_RAW_VALUE
 // #define BAT_LIPO
 #define BAT_NIMH
 // #define BAT_AA
 // #define BAT_18650
 
-#ifdef BAT_LIPO
+#ifdef BAT_LIPO //checked
 #define BAT_MAX 4200
 #define BAT_MIN 3090
 #endif
@@ -81,7 +83,7 @@
 #define BAT_MIN 2750
 #endif
 
-#ifdef BAT_AA
+#ifdef BAT_AA //checked
 #define BAT_MAX 4000
 #define BAT_MIN 2750
 #endif
