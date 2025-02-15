@@ -42,6 +42,17 @@ int EPD_CS_PIN      = 17;
 int EPD_CLK_PIN		= 18;
 int EPD_MOSI_PIN	= 19;
 
+#if defined(BAT_LIPO) || defined(BAT_NIMH) || defined(BAT_18650)
+int BAT_MAX = 4200;
+int BAT_MIN = 3150;
+#endif
+
+#ifdef BAT_AA
+int BAT_MAX = 4200;
+int BAT_MIN = 2800;
+#endif
+
+
 
 /**
  * GPIO read and write

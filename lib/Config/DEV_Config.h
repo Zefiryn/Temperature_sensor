@@ -68,30 +68,11 @@
 #define DEEP_SLEEP
 
 // #define BAT_RAW_VALUE
-// #define BAT_LIPO
-#define BAT_NIMH
+#define BAT_LIPO
+// #define BAT_NIMH
 // #define BAT_AA
 // #define BAT_18650
 
-#ifdef BAT_LIPO //checked
-#define BAT_MAX 4200
-#define BAT_MIN 3090
-#endif
-
-#ifdef BAT_NIMH
-#define BAT_MAX 4100
-#define BAT_MIN 2750
-#endif
-
-#ifdef BAT_AA //checked
-#define BAT_MAX 4000
-#define BAT_MIN 2750
-#endif
-
-#ifdef BAT_18650
-#define BAT_MAX 4000
-#define BAT_MIN 2750
-#endif
 
 /**
  * GPIOI config
@@ -102,6 +83,12 @@ extern int EPD_CS_PIN;
 extern int EPD_BUSY_PIN;
 extern int EPD_CLK_PIN;
 extern int EPD_MOSI_PIN;
+
+/**
+ * BATTERY CONFIG
+ */
+extern int BAT_MAX;
+extern int BAT_MIN;
 
 /*------------------------------------------------------------------------------------------------------*/
 void DEV_Digital_Write(UWORD Pin, UBYTE Value);
