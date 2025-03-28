@@ -65,13 +65,18 @@
 // #define DISPLAY D2IN9_V2
 #define DISPLAY D3IN7
 
-#define DEEP_SLEEP
-
-// #define BAT_RAW_VALUE
 #define BAT_LIPO
 // #define BAT_NIMH
 // #define BAT_AA
 // #define BAT_18650
+
+//feature flags
+#define DEEP_SLEEP
+// #define BAT_RAW_VALUE
+// #define VREF
+// #define RTC
+// #define BUTTONS
+// #define EEPROM
 
 
 /**
@@ -87,8 +92,29 @@ extern int EPD_MOSI_PIN;
 /**
  * BATTERY CONFIG
  */
-extern int BAT_MAX;
-extern int BAT_MIN;
+extern const int BAT_MAX;
+extern const int BAT_MIN;
+extern float VREF_VAL;
+
+/**
+ * RTC CONFIG
+ */
+extern uint8_t DS3231_RTC_SDA;
+extern uint8_t DS3231_RTC_SDL;
+extern uint8_t DS3231_RTC_INT;
+
+/**
+ * EEPROM CONFIG
+ */
+extern uint8_t AT24_SDA_PIN;
+extern uint8_t AT24_SCL_PIN;
+
+/**
+ * BUTTON PINS
+ */
+extern uint8_t MODE_BTN;
+extern uint8_t PLUS_BTN;
+extern uint8_t MINUS_BTN;
 
 /*------------------------------------------------------------------------------------------------------*/
 void DEV_Digital_Write(UWORD Pin, UBYTE Value);

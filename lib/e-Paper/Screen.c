@@ -12,18 +12,20 @@
 #include "ImageData.h"
 #include "font36.c"
 #include "font40.c"
-
+#include "font52.c"
+#include "font72.c"
 
 uint SCREEN_WIDTH;
 uint SCREEN_HEIGHT;
-UWORD Imagesize;
 sFONT* DATA_FONT;
+sFONT* LARGE_DATA_FONT;
 sFONT* LARGE_FONT;
 sFONT* SMALL_FONT;
 sFONT* BATTERY_FONT;
-UBYTE *Frame;
+sFONT* OPTION_FONT;
 uint16_t MAX_PARTIAL_REFRESH;
-
+static UBYTE *Frame;
+UWORD Imagesize;
 
 uint16_t TEMP_START;
 uint16_t TEMP_WIDTH;
@@ -33,7 +35,10 @@ uint16_t PRESSURE_START;
 uint16_t PRESSURE_WIDTH;
 uint16_t ROTATION;
 uint8_t COLOR_SCALE;
-uint START_LINE;
+uint START_LINE_TEMP;
+uint START_LINE_OTHER;
+
+bool screen_sleeping = false;
 
 UBYTE* init_display()
 {
@@ -55,6 +60,7 @@ UBYTE* init_display()
         COLOR_SCALE = 2;
         DATA_FONT = &Font16;
         LARGE_FONT = &Font20;
+        OPTION_FONT = &Font16;
         SMALL_FONT = &Font12;
         BATTERY_FONT = &Font8;
         START_LINE = 100;
@@ -65,19 +71,22 @@ UBYTE* init_display()
     #elif DISPLAY == D3IN7
         SCREEN_WIDTH = EPD_3IN7_WIDTH;
         SCREEN_HEIGHT = EPD_3IN7_HEIGHT;
-        TEMP_START = 44;
-        TEMP_WIDTH = 44;
-        HUMIDITY_START = 162;
-        HUMIDITY_WIDTH = 136;
-        PRESSURE_START = 310;
-        PRESSURE_WIDTH = 160;
+        TEMP_START = 100;
+        TEMP_WIDTH = 240;
+        HUMIDITY_START = 45;
+        HUMIDITY_WIDTH = 110;
+        PRESSURE_START = 275;
+        PRESSURE_WIDTH = 185;
         DATA_FONT = &Font40;
+        LARGE_DATA_FONT = &Font72;
         LARGE_FONT = &Font40;
+        OPTION_FONT = &Font20;
         SMALL_FONT = &Font16;
         BATTERY_FONT = &Font12;
         ROTATION = 270;
         COLOR_SCALE = 4;
-        START_LINE = 185;
+        START_LINE_TEMP = 30;
+        START_LINE_OTHER = 220;
         MAX_PARTIAL_REFRESH = 5;
         Imagesize = ((SCREEN_WIDTH % 4 == 0)? (SCREEN_WIDTH / 4 ): (SCREEN_WIDTH / 4 + 1)) * SCREEN_HEIGHT;
         EPD_3IN7_4Gray_Init();
@@ -101,8 +110,10 @@ UBYTE* init_display()
     return Frame;
 }
 
-void display(UBYTE *Frame)
-{
+void display(UBYTE *Frame) {
+    if (screen_sleeping) {
+        wake_up_screen();
+    }
     #if DISPLAY == D2IN9_V2
         EPD_2IN9_V2_Display(Frame);
     #elif DISPLAY == D3IN7
@@ -111,8 +122,10 @@ void display(UBYTE *Frame)
     DEV_Delay_ms(100);
 }
 
-void display_part(UBYTE *Frame)
-{
+void display_part(UBYTE *Frame) {
+    if (screen_sleeping) {
+        wake_up_screen();
+    }
     #if DISPLAY == D2IN9_V2
         EPD_2IN9_V2_Display_Partial(Frame);
     #elif DISPLAY == D3IN7
@@ -122,30 +135,28 @@ void display_part(UBYTE *Frame)
 }
 
 
-void wake_up_screen()
-{
+void wake_up_screen() {
     #if DISPLAY == D2IN9_V2
         EPD_2IN9_V2_Init();
-            EPD_2IN9_V2_Clear();
+        EPD_2IN9_V2_Clear();
     #elif DISPLAY == D3IN7
         COLOR_SCALE == 2 ? EPD_3IN7_1Gray_Init() : EPD_3IN7_4Gray_Init();
-            COLOR_SCALE == 2 ? EPD_3IN7_1Gray_Clear() : EPD_3IN7_4Gray_Clear();
+        COLOR_SCALE == 2 ? EPD_3IN7_1Gray_Clear() : EPD_3IN7_4Gray_Clear();
     #endif
     DEV_Delay_ms(100);
 }
 
-void sleep_screen()
-{
+void sleep_screen() {
     #if DISPLAY == D2IN9_V2
         EPD_2IN9_V2_Sleep();
     #elif DISPLAY == D3IN7
         EPD_3IN7_Sleep();
     #endif
+    screen_sleeping = true;
     DEV_Delay_ms(100);
 }
 
-const unsigned char* get_background()
-{
+const unsigned char* get_background() {
     #if DISPLAY == D2IN9_V2
         return background_2in9;
     #elif DISPLAY == D3IN7
@@ -154,8 +165,7 @@ const unsigned char* get_background()
 }
 
 
-char* prepare_info_text(int32_t amount, int type)
-{
+char* prepare_info_text(int32_t amount, int type) {
     float converted = type == 3 ? amount / 1024.0 : amount / 100.0;
     char *unit = malloc(5);
     char *format = "%.0f%s";
@@ -185,54 +195,58 @@ char* prepare_info_text(int32_t amount, int type)
 }
 
 
-void display_center(sFONT* Font, char * pString, UBYTE *Frame) 
-{
+void display_center(sFONT* Font, char * pString, UBYTE *Frame) {
     int fontCharWidth = Font->Width;
     int fontHeight = Font->Height;
     int textLength = strlen(pString);
     uint16_t startX = (SCREEN_HEIGHT / 2) - ((textLength * fontCharWidth) / 2);
     uint16_t startY = (SCREEN_WIDTH / 2) - (fontHeight / 2);
     #ifdef DEBUG 
-        printf("textLength %d, charWidth %d\n", textLength, fontCharWidth);
-        printf("startX %d\n", startX);
-        printf("startY %d\n", startY);
+        printf("textLength %d, charWidth %d, startX %d, startY %d\n", textLength, fontCharWidth, startX, startY);
     #endif
     Paint_DrawString_EN(startX, startY, pString, Font, WHITE, BLACK);
     display(Frame);
 }
 
-void display_values(sFONT* Font, UBYTE *Frame, struct reading reading) 
-{
+void display_values(sFONT* Font, sFONT* LargeFont, UBYTE *Frame, struct reading *reading) {
     uint charWidth = Font->Width;
+    uint largeCharWidth = LargeFont->Width;
 
-    char *tempText  = prepare_info_text(reading.temperature, 1);
-    char *tempDecimalText = prepare_info_text(reading.temperature, 4);
-    char *humidityText = prepare_info_text(reading.humidity, 3);
-    char *pressureText = prepare_info_text(reading.pressure, 2);
-    uint tStartX = TEMP_START + TEMP_WIDTH/2 - (((strlen(tempText)+strlen(tempDecimalText)+1) * charWidth)/2);
+    char *tempText  = prepare_info_text(reading->temperature, 1);
+    char *tempDecimalText = prepare_info_text(reading->temperature, 4);
+    char *humidityText = prepare_info_text(reading->humidity, 3);
+    char *pressureText = prepare_info_text(reading->pressure, 2);
+    uint tStartX = TEMP_START + TEMP_WIDTH/2 - (((strlen(tempText)+strlen(tempDecimalText)+1) * largeCharWidth)/2);
     uint hStartX = HUMIDITY_START + HUMIDITY_WIDTH/2 - ((strlen(humidityText)*charWidth)/2);
     uint pStartX = PRESSURE_START + PRESSURE_WIDTH/2 - ((strlen(pressureText)*charWidth)/2);
     #ifdef DEBUG 
-        printf("tStartX %d\n", tStartX);
-        printf("hStartX %d\n", hStartX);
-        printf("pStartX %d\n", pStartX);
+        printf("tStartX %d, hStartX %d, pStartX %d\n", tStartX, hStartX, pStartX);
     #endif
     
-    uint pointStartX = tStartX + strlen(tempText) * charWidth + 2;
-    uint decimalPointRadius = ceil((float)Font->Height/15.0);
-    uint degreeStartX = pointStartX + decimalPointRadius + charWidth + 5;
-    Paint_ClearWindows(10, START_LINE, SCREEN_HEIGHT, SCREEN_WIDTH, WHITE);
-    Paint_DrawString_EN(tStartX, START_LINE, tempText, Font, WHITE, BLACK);
-    Paint_DrawCircle(pointStartX, START_LINE + Font->Height - 3*decimalPointRadius, decimalPointRadius, BLACK, 1, DRAW_FILL_FULL);
-    Paint_DrawString_EN(pointStartX + decimalPointRadius, START_LINE, tempDecimalText, Font, WHITE, BLACK);
-    Paint_DrawCircle(degreeStartX, START_LINE + (Font->Height/3), ceil((float)Font->Height/10.0), BLACK, 1, DRAW_FILL_EMPTY);
-    Paint_DrawString_EN(degreeStartX + 3, START_LINE, "C", Font, WHITE, BLACK);
-    Paint_DrawString_EN(hStartX, START_LINE, humidityText, Font, WHITE, BLACK);
-    Paint_DrawString_EN(pStartX, START_LINE, pressureText, Font, WHITE, BLACK);
+    uint pointStartX = tStartX + strlen(tempText) * largeCharWidth + 2;
+    uint decimalPointRadius = ceil((float)LargeFont->Height/15.0);
+    uint degreeStartX = pointStartX + decimalPointRadius + largeCharWidth + 5;
+    Paint_ClearWindows(TEMP_START, START_LINE_TEMP, TEMP_START + TEMP_WIDTH, START_LINE_TEMP + LargeFont->Height, WHITE);
+    Paint_ClearWindows(HUMIDITY_START, START_LINE_OTHER, HUMIDITY_START+HUMIDITY_WIDTH, START_LINE_OTHER + Font->Height, WHITE);
+    Paint_ClearWindows(PRESSURE_START, START_LINE_OTHER, PRESSURE_START+PRESSURE_WIDTH, START_LINE_OTHER + Font->Height, WHITE);
+
+    //print temperature info with
+    Paint_DrawString_EN(tStartX, START_LINE_TEMP, tempText, LargeFont, WHITE, BLACK);
+    Paint_DrawCircle(pointStartX, START_LINE_TEMP + LargeFont->Height - 3*decimalPointRadius, decimalPointRadius, BLACK, 1, DRAW_FILL_FULL);
+    Paint_DrawString_EN(pointStartX + decimalPointRadius, START_LINE_TEMP, tempDecimalText, LargeFont, WHITE, BLACK);
+    Paint_DrawCircle(degreeStartX, START_LINE_TEMP + (LargeFont->Height/3), ceil((float)LargeFont->Height/10.0), BLACK, 2, DRAW_FILL_EMPTY);
+    Paint_DrawString_EN(degreeStartX + ceil(((float)LargeFont->Height/10.0)/2), START_LINE_TEMP, "C", LargeFont, WHITE, BLACK);
+    
+    //print pressure and humidity
+    Paint_DrawString_EN(hStartX, START_LINE_OTHER, humidityText, Font, WHITE, BLACK);
+    Paint_DrawString_EN(pStartX, START_LINE_OTHER, pressureText, Font, WHITE, BLACK);
+    free(tempText);
+    free(tempDecimalText);
+    free(humidityText);
+    free(pressureText);
 }
 
-void display_voltage(uint16_t voltageValue)
-{
+void display_voltage(uint16_t voltageValue) {
     #ifdef DEBUG
         printf("voltageValue %d\n", voltageValue);
     #endif
@@ -243,6 +257,7 @@ void display_voltage(uint16_t voltageValue)
         snprintf(voltage_text, voltage_len + 1, "%.3fV", (float)voltageValue/1000.0);
         Paint_ClearWindows(SCREEN_HEIGHT - (voltage_len * SMALL_FONT->Width), 0, SCREEN_HEIGHT, SMALL_FONT->Height, WHITE);
         Paint_DrawString_EN(SCREEN_HEIGHT - (voltage_len * SMALL_FONT->Width), 0, voltage_text, SMALL_FONT, WHITE, BLACK);
+        free(voltage_text);
         return;
     #else
         float percentage = (float)(voltageValue - BAT_MIN)/(float)(BAT_MAX - BAT_MIN);
@@ -301,11 +316,17 @@ void display_voltage(uint16_t voltageValue)
                 i++;
             }
         }
+        free(voltageText);
     #endif
 }
 
-void set_background(UBYTE *Frame, const unsigned char* background)
-{
+void display_error(char* message, uint8_t *Frame) {
+    Paint_Clear(WHITE);
+    display_center(LARGE_FONT, message, Frame);
+    sleep_screen();
+}
+
+void set_background(UBYTE *Frame, const unsigned char* background) {
     Paint_SelectImage(Frame);
     Paint_Clear(WHITE);
     display(Frame);

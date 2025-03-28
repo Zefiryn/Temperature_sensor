@@ -23,7 +23,7 @@ if (EXISTS ${picoVscode})
     include(${picoVscode})
 endif()
 # ====================================================================================
-set(PICO_BOARD pico2 CACHE STRING "Board type")
+set(PICO_BOARD pico CACHE STRING "Board type")
 
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
@@ -40,6 +40,8 @@ add_subdirectory(lib/Fonts)
 add_subdirectory(lib/GUI)
 add_subdirectory(lib/Sensor)
 add_subdirectory(lib/e-Paper)
+add_subdirectory(lib/RTC)
+add_subdirectory(lib/AT24C)
 
 # add a header directory
 include_directories(./lib/Config)
@@ -47,10 +49,12 @@ include_directories(./lib/GUI)
 include_directories(./lib/Fonts)
 include_directories(./lib/Sensor)
 include_directories(./lib/e-Paper)
+include_directories(./lib/RTC)
+include_directories(./lib/AT24C)
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(Fen Fen.c )
+add_executable(Fen Fen.c)
 
 pico_set_program_name(Fen "Fen")
 pico_set_program_version(Fen "0.1")
@@ -62,6 +66,7 @@ pico_enable_stdio_usb(Fen 1)
 # Add the standard library to the build
 target_link_libraries(Fen
         pico_stdlib
+        pico_multicore
         hardware_sleep
 )
 
@@ -81,6 +86,8 @@ target_link_libraries(Fen
 		Fonts
         Sensor
 		Config
+        RTC
+        AT24C
         )
 
 pico_add_extra_outputs(Fen)

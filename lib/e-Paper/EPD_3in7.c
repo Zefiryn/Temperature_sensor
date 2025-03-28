@@ -404,17 +404,15 @@ parameter:
 ******************************************************************************/
 void EPD_3IN7_4Gray_Display(const UBYTE *Image)
 {
+    Debug("Display 4gray\n");
     UDOUBLE i,j,k;
     UBYTE temp1,temp2,temp3;
-    
     EPD_3IN7_SendCommand(0x49);
     EPD_3IN7_SendData(0x00);
 
-    
     EPD_3IN7_SendCommand(0x4E);
     EPD_3IN7_SendData(0x00);
     EPD_3IN7_SendData(0x00);
-    
     
     EPD_3IN7_SendCommand(0x4F);
     EPD_3IN7_SendData(0x00);
@@ -461,7 +459,6 @@ void EPD_3IN7_4Gray_Display(const UBYTE *Image)
     EPD_3IN7_SendData(0x00);
     EPD_3IN7_SendData(0x00);
      
-    
     EPD_3IN7_SendCommand(0x4F);
     EPD_3IN7_SendData(0x00);
     EPD_3IN7_SendData(0x00);
@@ -503,10 +500,8 @@ void EPD_3IN7_4Gray_Display(const UBYTE *Image)
     }
 
     EPD_3IN7_Load_LUT(0);
-    
     EPD_3IN7_SendCommand(0x22);
     EPD_3IN7_SendData(0xC7);
-    
     EPD_3IN7_SendCommand(0x20);
     
     EPD_3IN7_ReadBusy_HIGH(); 
@@ -518,6 +513,7 @@ parameter:
 ******************************************************************************/
 void EPD_3IN7_1Gray_Display(const UBYTE *Image)
 {
+    Debug("Display 1gray");
   UWORD i;
   UWORD IMAGE_COUNTER = EPD_3IN7_WIDTH * EPD_3IN7_HEIGHT / 8;
 

@@ -176,17 +176,19 @@ void bme280_read_raw(struct sensor *sensor, struct reading *reading) {
     reading->humidity = (uint32_t) buffer[6] << 8 | buffer[7];
 }
 
-struct sensor init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_t rx, uint8_t csn ) {
+struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_t rx, uint8_t csn) {
     
-    struct sensor sensor = {
-        sck,
-        tx,
-        rx,
-        csn,
-        port
-    };
+    static struct sensor sensor = {};
+    sensor.SCK_PIN = sck;
+    sensor.TX_PIN = tx;
+    sensor.RX_PIN = rx;
+    sensor.CSN_PIN = csn;
+    sensor.SPI_PORT = port;
+
     // This example will use SPI0 at 1MHz.
+    #ifdef DEBUG 
     printf("Init SPI interface\r\n");
+    #endif
     spi_init(port, 1000 * 1000);
     #ifdef DEBUG 
     printf("Set pins\r\n");
@@ -207,12 +209,14 @@ struct sensor init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_
     // See if SPI is working - interrograte the device for its I2C ID number, should be 0x60
     uint8_t id;
     read_registers(&sensor, 0xD0, &id, 1);
+    #ifdef DEBUG 
     printf("Chip ID is 0x%x\n", id);
+    #endif
     if (id != 96) {
         #ifdef DEBUG 
         printf("Incorrect chip id. The value should be 0x60\r\n");
         #endif
-        return sensor;
+        return &sensor;
     }
     sensor.initialized = true;
     read_compensation_parameters(&sensor);
@@ -220,12 +224,11 @@ struct sensor init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_
     write_register(&sensor, 0xF2, 0x1); // Humidity oversampling register - going for x1
     write_register(&sensor, 0xF4, 0x25);// Set rest of oversampling modes and run mode to forced
 
-    return sensor;
+    return &sensor;
 }
 
-
 bool has_readings_changed(struct reading *reading) {
-    bool changed = false; 
+    reading->changed = false; 
     #ifdef DEBUG
     printf("Compare values\r\n");
     printf("Current values h:%d p:%d t:%d v:%d\r\n", reading->humidity, reading->pressure, reading->temperature, reading->voltage);
@@ -236,21 +239,21 @@ bool has_readings_changed(struct reading *reading) {
         printf("Humidity changed by %d\r\n", abs(reading->humidity - reading->prevHumidity));
         #endif
         reading->prevHumidity = reading->humidity;
-        changed = true;
+        reading->changed = true;
     }
     if ((int)(reading->pressure/100.0) != (int)(reading->prevPressure/100.0)) {
         #ifdef DEBUG 
         printf("Pressure changed by %d\r\n", abs(reading->pressure - reading->prevPressure));
         #endif
         reading->prevPressure = reading->pressure;
-        changed = true;
+        reading->changed = true;
     }
     if ((int)(reading->temperature/100.0) != (int)(reading->prevTemperature/100.0)) {
         #ifdef DEBUG 
         printf("Temperature changed by %d\r\n", abs(reading->temperature - reading->prevTemperature));
         #endif
         reading->prevTemperature = reading->temperature;
-        changed = true;
+        reading->changed = true;
     }
 
     int batteryThreshold = ((BAT_MAX-BAT_MIN) * 5)/100; //battery level changed by 5%
@@ -259,19 +262,25 @@ bool has_readings_changed(struct reading *reading) {
         printf("Voltage changed by %d\r\n", abs(reading->voltage - reading->prevVoltage));
         #endif
         reading->prevVoltage = reading->voltage;
-        changed = true;
+        reading->changed = true;
     }
 
-    return changed;
+    return reading->changed;
 }
 
 void read_sensor(struct sensor *sensor, struct reading *reading) {
-    bme280_read_raw(sensor, reading);
+    //read vsys first to reduce noise from spi communication
+    #ifndef VREF
+    reading->voltage = adc_read() * 9875 / (1<<12) - 20;
+    #endif
+    #ifdef VREF
+    reading->voltage = (adc_read() * VREF_VAL / (1<<12)) * 3000;
+    #endif
 
+    bme280_read_raw(sensor, reading);
     // These are the raw numbers from the chip, so we need to run through the
     // compensations to get human understandable numbers
     reading->temperature = compensate_temp(sensor, reading->temperature);
     reading->pressure = compensate_pressure(sensor, reading->pressure);
     reading->humidity = compensate_humidity(sensor, reading->humidity);
-    reading->voltage = adc_read() *  9875 / (1<<12) - 20;
 }

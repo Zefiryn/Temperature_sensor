@@ -39,9 +39,8 @@
 #ifndef __FONTS_H
 #define __FONTS_H
 
-/*�������΢���ź�24 (32x41) */
-#define MAX_HEIGHT_FONT         41
-#define MAX_WIDTH_FONT          32
+#define MAX_HEIGHT_FONT         72
+#define MAX_WIDTH_FONT          40
 #define OFFSET_BITMAP           
 
 #ifdef __cplusplus

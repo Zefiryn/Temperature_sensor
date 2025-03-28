@@ -37,10 +37,16 @@
    https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf
 */
 
+extern uint8_t BME_SCK_GPIO;
+extern uint8_t BME_TX_GPIO;
+extern uint8_t BME_RX_GPIO;
+extern uint8_t BME_CSN_GPIO;
+
 struct reading
 {
     int32_t humidity, pressure, temperature, prevHumidity, prevPressure, prevTemperature;
     uint16_t voltage, prevVoltage;
+    bool changed;
 };
 struct sensor
 {
@@ -70,5 +76,5 @@ static void read_registers(struct sensor *sensor, uint8_t reg, uint8_t *buf, uin
 void read_sensor(struct sensor *sensor, struct reading *reading);
 void bme280_read_raw(struct sensor *sensor, struct reading*);
 void read_compensation_parameters(struct sensor *sensor);
-struct sensor init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_t rx, uint8_t csn);
+struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_t rx, uint8_t csn);
 bool has_readings_changed(struct reading*);

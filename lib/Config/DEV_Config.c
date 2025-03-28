@@ -42,14 +42,34 @@ int EPD_CS_PIN      = 17;
 int EPD_CLK_PIN		= 18;
 int EPD_MOSI_PIN	= 19;
 
+uint8_t BME_SCK_GPIO = 2;
+uint8_t BME_TX_GPIO = 3;
+uint8_t BME_RX_GPIO = 0;
+uint8_t BME_CSN_GPIO = 1;
+
+uint8_t DS3231_RTC_SDA = 6;
+uint8_t DS3231_RTC_SDL = 7;
+uint8_t DS3231_RTC_INT = 10;
+
+uint8_t AT24_SDA_PIN = 4;
+uint8_t AT24_SCL_PIN = 5;
+
+uint8_t MODE_BTN = 11;
+uint8_t PLUS_BTN = 12;
+uint8_t MINUS_BTN = 13;
+
+#ifdef VREF
+float VREF_VAL = 2.5f;
+#endif
+
 #if defined(BAT_LIPO) || defined(BAT_NIMH) || defined(BAT_18650)
-int BAT_MAX = 4200;
-int BAT_MIN = 3150;
+const int BAT_MAX = 4200;
+const int BAT_MIN = 3150;
 #endif
 
 #ifdef BAT_AA
-int BAT_MAX = 4200;
-int BAT_MIN = 2800;
+const int BAT_MAX = 4200;
+const int BAT_MIN = 2800;
 #endif
 
 
