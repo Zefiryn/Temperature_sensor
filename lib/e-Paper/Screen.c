@@ -71,8 +71,8 @@ UBYTE* init_display()
     #elif DISPLAY == D3IN7
         SCREEN_WIDTH = EPD_3IN7_WIDTH;
         SCREEN_HEIGHT = EPD_3IN7_HEIGHT;
-        TEMP_START = 100;
-        TEMP_WIDTH = 240;
+        TEMP_START = 120;
+        TEMP_WIDTH = EPD_3IN7_HEIGHT - (2 * TEMP_START);
         HUMIDITY_START = 45;
         HUMIDITY_WIDTH = 110;
         PRESSURE_START = 275;
@@ -223,9 +223,9 @@ void display_values(sFONT* Font, sFONT* LargeFont, UBYTE *Frame, struct reading 
         printf("tStartX %d, hStartX %d, pStartX %d\n", tStartX, hStartX, pStartX);
     #endif
     
-    uint pointStartX = tStartX + strlen(tempText) * largeCharWidth + 2;
+    uint pointStartX = tStartX + strlen(tempText) * largeCharWidth + largeCharWidth/4;
     uint decimalPointRadius = ceil((float)LargeFont->Height/15.0);
-    uint degreeStartX = pointStartX + decimalPointRadius + largeCharWidth + 5;
+    uint degreeStartX = pointStartX + decimalPointRadius + largeCharWidth + largeCharWidth/4;
     Paint_ClearWindows(TEMP_START, START_LINE_TEMP, TEMP_START + TEMP_WIDTH, START_LINE_TEMP + LargeFont->Height, WHITE);
     Paint_ClearWindows(HUMIDITY_START, START_LINE_OTHER, HUMIDITY_START+HUMIDITY_WIDTH, START_LINE_OTHER + Font->Height, WHITE);
     Paint_ClearWindows(PRESSURE_START, START_LINE_OTHER, PRESSURE_START+PRESSURE_WIDTH, START_LINE_OTHER + Font->Height, WHITE);
