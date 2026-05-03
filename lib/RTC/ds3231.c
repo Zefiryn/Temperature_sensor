@@ -788,3 +788,19 @@
     gpio_pull_up(scl_pin);
     return i2c_init(ds3231->i2c, 400 * 1000) > 0;
 }
+
+int ds3231_rtc_alarm_init(uint8_t int_pin, ds3231_t* ds3231) {
+    if (ds3231_enable_alarm_interrupt(ds3231, true)) {
+        #if defined(DEBUG) || defined(DEBUG_RTC)
+            printf("Unable to set alarm interrupt\r\n");
+        #endif
+        return 1;
+    }
+    #if defined(DEBUG) || defined(DEBUG_RTC)
+            printf("set alarm pin\r\n");
+    #endif
+    gpio_init(int_pin);
+    gpio_set_dir(int_pin, GPIO_IN);
+    gpio_pull_up(int_pin);
+    return 0;
+}

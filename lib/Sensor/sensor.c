@@ -176,6 +176,19 @@ void bme280_read_raw(struct sensor *sensor, struct reading *reading) {
     reading->humidity = (uint32_t) buffer[6] << 8 | buffer[7];
 }
 
+struct sensor* sensor_init(struct reading* reading) {
+    struct sensor* sensor = init_sensor(spi0, BME_SCK_GPIO, BME_TX_GPIO, BME_RX_GPIO, BME_CSN_GPIO);
+    reading->humidity = 0;
+    reading->pressure = 0;
+    reading->temperature = 0;
+    reading->prevHumidity = -100;
+    reading->prevPressure = -100;
+    reading->prevTemperature = -100;
+    reading->voltage = BAT_MIN;
+    reading->prevVoltage = BAT_MAX;
+    return sensor;
+}
+
 struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_t rx, uint8_t csn) {
     
     static struct sensor sensor = {};
@@ -186,11 +199,11 @@ struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8
     sensor.SPI_PORT = port;
 
     // This example will use SPI0 at 1MHz.
-    #ifdef DEBUG 
+    #if defined(DEBUG) || defined(DEBUG_BME)
     printf("Init SPI interface\r\n");
     #endif
     spi_init(port, 1000 * 1000);
-    #ifdef DEBUG 
+    #if defined(DEBUG) || defined(DEBUG_BME)
     printf("Set pins\r\n");
     #endif
     gpio_set_function(rx, GPIO_FUNC_SPI);
@@ -199,7 +212,7 @@ struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8
 
 
     // Chip select is active-low, so we'll initialise it to a driven-high state
-    #ifdef DEBUG 
+    #if defined(DEBUG) || defined(DEBUG_BME)
     printf("Set chip select\r\n");
     #endif
     gpio_init(csn);
@@ -209,11 +222,11 @@ struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8
     // See if SPI is working - interrograte the device for its I2C ID number, should be 0x60
     uint8_t id;
     read_registers(&sensor, 0xD0, &id, 1);
-    #ifdef DEBUG 
+    #if defined(DEBUG) || defined(DEBUG_BME)
     printf("Chip ID is 0x%x\n", id);
     #endif
     if (id != 96) {
-        #ifdef DEBUG 
+        #if defined(DEBUG) || defined(DEBUG_BME)
         printf("Incorrect chip id. The value should be 0x60\r\n");
         #endif
         return &sensor;
@@ -229,27 +242,27 @@ struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8
 
 bool has_readings_changed(struct reading *reading) {
     reading->changed = false; 
-    #ifdef DEBUG
+    #if defined(DEBUG) || defined(DEBUG_BME)
     printf("Compare values\r\n");
     printf("Current values h:%d p:%d t:%d v:%d\r\n", reading->humidity, reading->pressure, reading->temperature, reading->voltage);
     printf("Previous values h:%d p:%d t:%d v:%d\r\n", reading->prevHumidity, reading->prevPressure, reading->prevTemperature, reading->prevVoltage);
     #endif
     if ((int)(reading->humidity/1024.0) != (int)(reading->prevHumidity/1024.0)) {
-        #ifdef DEBUG 
+        #if defined(DEBUG) || defined(DEBUG_BME)
         printf("Humidity changed by %d\r\n", abs(reading->humidity - reading->prevHumidity));
         #endif
         reading->prevHumidity = reading->humidity;
         reading->changed = true;
     }
     if ((int)(reading->pressure/100.0) != (int)(reading->prevPressure/100.0)) {
-        #ifdef DEBUG 
+        #if defined(DEBUG) || defined(DEBUG_BME)
         printf("Pressure changed by %d\r\n", abs(reading->pressure - reading->prevPressure));
         #endif
         reading->prevPressure = reading->pressure;
         reading->changed = true;
     }
-    if ((int)(reading->temperature/100.0) != (int)(reading->prevTemperature/100.0)) {
-        #ifdef DEBUG 
+    if (abs(reading->temperature - reading->prevTemperature) > 100 || abs((int)((reading->temperature % 100)/10.0) - (int)((reading->prevTemperature % 100)/10.0)) > 2) {
+        #if defined(DEBUG) || defined(DEBUG_BME)
         printf("Temperature changed by %d\r\n", abs(reading->temperature - reading->prevTemperature));
         #endif
         reading->prevTemperature = reading->temperature;
@@ -258,7 +271,7 @@ bool has_readings_changed(struct reading *reading) {
 
     int batteryThreshold = ((BAT_MAX-BAT_MIN) * 5)/100; //battery level changed by 5%
     if (abs(reading->prevVoltage - reading->voltage) > batteryThreshold) {
-        #ifdef DEBUG 
+        #if defined(DEBUG) || defined(DEBUG_BME)
         printf("Voltage changed by %d\r\n", abs(reading->voltage - reading->prevVoltage));
         #endif
         reading->prevVoltage = reading->voltage;
@@ -274,6 +287,9 @@ void read_sensor(struct sensor *sensor, struct reading *reading) {
     reading->voltage = adc_read() * 9875 / (1<<12) - 20;
     #endif
     #ifdef VREF
+    #if defined(DEBUG) || defined(DEBUG_BME)
+    printf("use vref changed by %.2f\r\n", VREF_VAL);
+    #endif
     reading->voltage = (adc_read() * VREF_VAL / (1<<12)) * 3000;
     #endif
 

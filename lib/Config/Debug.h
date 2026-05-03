@@ -46,3 +46,10 @@
 #endif
 
 // #define DEBUG
+#define DEBUG_START
+// #define DEBUG_EP90D
+// #define DEBUG_RTC
+// #define DEBUG_DISPLAY
+// #define DEBUG_BUTTONS
+// #define DEBUG_OPTIONS
+// #define DEBUG_BME

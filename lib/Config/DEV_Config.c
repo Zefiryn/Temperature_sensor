@@ -69,7 +69,7 @@ const int BAT_MIN = 3150;
 
 #ifdef BAT_AA
 const int BAT_MAX = 4200;
-const int BAT_MIN = 2800;
+const int BAT_MIN = 3000;
 #endif
 
 

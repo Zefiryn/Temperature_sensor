@@ -151,6 +151,7 @@
  /* DS3231 Functions: */
  
  bool ds3231_rtc_init(i2c_inst_t* i2c_instance, ds3231_t* ds3231, uint8_t sda_pin, uint8_t scl_pin);
+ int ds3231_rtc_alarm_init(uint8_t int_pin, ds3231_t* ds3231);
  int ds3231_init(ds3231_t * rtc, i2c_inst_t * i2c, uint8_t dev_addr, uint8_t eeprom_addr);
  int ds3231_configure_time(ds3231_t * rtc, ds3231_data_t * data);
  int ds3231_read_current_time(ds3231_t * rtc, ds3231_data_t * data);

@@ -65,16 +65,16 @@
 // #define DISPLAY D2IN9_V2
 #define DISPLAY D3IN7
 
-#define BAT_LIPO
+// #define BAT_LIPO
 // #define BAT_NIMH
 // #define BAT_AA
-// #define BAT_18650
+#define BAT_18650
 
 //feature flags
 #define DEEP_SLEEP
 // #define BAT_RAW_VALUE
 // #define VREF
-// #define RTC
+#define RTC
 // #define BUTTONS
 // #define EEPROM
 

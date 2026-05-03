@@ -35,6 +35,7 @@
 extern const unsigned char background_2in9[];
 extern const unsigned char background_3in7[];
 extern const unsigned char background_3in7_gray[];
+extern const unsigned char settings_3in7_gray[];
 
 #endif
 /* FILE END */

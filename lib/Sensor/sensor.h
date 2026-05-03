@@ -76,5 +76,6 @@ static void read_registers(struct sensor *sensor, uint8_t reg, uint8_t *buf, uin
 void read_sensor(struct sensor *sensor, struct reading *reading);
 void bme280_read_raw(struct sensor *sensor, struct reading*);
 void read_compensation_parameters(struct sensor *sensor);
+struct sensor* sensor_init(struct reading* reading);
 struct sensor* init_sensor(struct spi_inst *port, uint8_t sck, uint8_t tx, uint8_t rx, uint8_t csn);
 bool has_readings_changed(struct reading*);
