@@ -1,0 +1,7 @@
+Ref,Val,Package,PosX,PosY,Rot,Side
+"J1","Sensor ETH Port","HFJ11-2450E-L11RL",178.440000,-87.130000,-90.000000,bottom
+"J3","Conn_01x02","JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",151.500000,-90.400000,180.000000,bottom
+"J4","Conn_01x02","JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",151.500000,-101.050000,180.000000,bottom
+"U1","Pico","RPi_Pico_SMD_TH",114.010000,-96.190000,-90.000000,bottom
+"J2","Sensor Direct Port","PinHeader_1x06_P2.54mm_Horizontal",174.600000,-59.800000,0.000000,top
+"U2","Eink Pico HAT","RPi_Pico_SMD_TH",113.400000,-67.300000,90.000000,top
